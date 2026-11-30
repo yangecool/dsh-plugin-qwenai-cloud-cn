@@ -88,11 +88,12 @@ model) in the model picker.
 The offered list is what the endpoint advertises plus the ids the deployment
 declares; a model is never offered just because the seed table knows its name.
 
-A route id that another installed adapter already declares in its own catalog
-(for example `qwen-token-plan-cn` from `llm-pi-ai`) keeps that adapter's Models
-row: the plugin supplies the live adapter behind the row and skips registering
-a duplicate directory entry. Editing that row writes the other adapter's
-settings, so declare the models in this plugin's config instead.
+The plugin owns its own route id (`qwenai-cloud-cn` by default), so it always
+gets its own Models card with an editable model list. If a deployment points it
+at an id another installed adapter already declares (for example
+`qwen-token-plan-cn` from `llm-pi-ai`), that adapter keeps the row, this plugin
+serves the live adapter behind it, and model declarations must live in this
+plugin's config because the row edits the other adapter's settings.
 
 ## Configuration
 
