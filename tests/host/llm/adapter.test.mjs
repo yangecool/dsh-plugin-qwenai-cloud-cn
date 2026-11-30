@@ -37,7 +37,16 @@ describe('QwenAiCloudAdapter', () => {
         });
         if (request.method === 'GET') {
           response.writeHead(200, { 'content-type': 'application/json' });
-          response.end(JSON.stringify({ object: 'list', data: [{ id: 'qwen3.8-max' }, { id: 'qwen9-max' }] }));
+          response.end(JSON.stringify({
+            object: 'list',
+            data: [
+              { id: 'qwen3.8-max' },
+              { id: 'qwen9-max' },
+              { id: 'wan2.7-image' },
+              { id: 'qwen-audio-3.0-tts-plus' },
+              { id: 'auto' },
+            ],
+          }));
           return;
         }
         response.writeHead(200, { 'content-type': 'text/event-stream' });
@@ -118,6 +127,9 @@ describe('QwenAiCloudAdapter', () => {
     const ids = models.map((model) => model.id);
     assert.ok(ids.includes('qwen3.8-max'));
     assert.ok(ids.includes('qwen9-max'));
+    assert.ok(!ids.includes('wan2.7-image'));
+    assert.ok(!ids.includes('qwen-audio-3.0-tts-plus'));
+    assert.ok(!ids.includes('auto'));
   });
 
   it('exposes off plus the declared levels on a tiered model', async () => {
