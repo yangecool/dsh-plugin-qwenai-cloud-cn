@@ -5,15 +5,24 @@ All notable changes to this plugin are documented here. Version numbers follow
 
 ## [Unreleased]
 
+### Changed
+
+- A route id already declared by another adapter (such as `llm-pi-ai`'s
+  catalog) keeps that adapter's Models row; this plugin serves the live adapter
+  and waits briefly for the previous owner to release the id instead of
+  registering a duplicate directory entry.
+
 ### Added
 
 - **No paste step**: the route adopts whichever Token Plan credential the
   machine already holds (`QWENCLOUD_TOKEN_PLAN_API_KEY`, then
   `QWEN_TOKEN_PLAN_CN_API_KEY`, then `QWEN_TOKEN_PLAN_API_KEY`), pairing each
   key with the host that issued it. Model discovery follows the adopted host.
-- **Qwen Code import**: an unset plan reference is seeded from
-  `$QWEN_HOME/settings.json` (`env`) or its `.env`. A stored key is never
-  overwritten.
+- **Settings namespace**: the plugin config is exposed to Settings → Models, so
+  the provider row shows its credential reference and an editable model list.
+- **Discovery-only menu**: only models the endpoint advertises (plus ids the
+  deployment declares) are offered; the seed table is capability reference
+  only.
 
 ## [0.1.0] - 2026-11-30
 

@@ -11,7 +11,7 @@ session titles, or compaction.
 |---|---|
 | LLM route | `qwenai-cloud-cn` on the `llm` seam, speaking Chat Completions to `https://token-plan.maas.qianwenai.com/compatible-mode/v1`. Stateless: every turn resends the history. |
 | Credential | Resolved automatically — see **No paste step** below. The plan host accepts only `sk-sp-` keys. |
-| Model catalog | The Qwen Code seed table (without `kimi-k3`, which answers `model_not_found` on this plan), extended by the live `GET /models` listing. |
+| Model catalog | Whatever the endpoint's `GET /models` advertises, plus any model id the deployment declares. The seed table only supplies reasoning shapes for ids it knows; it is not offered as a menu. |
 | Reasoning | Per family: `reasoning_effort` (plus `off` → `none`) for tiered Qwen models, `enable_thinking` + effort for DeepSeek-on-DashScope, toggle only for `qwen3.7-plus` and `glm-5.3`. |
 | Replay | Assistant reasoning replays in the field each family reads — `reasoning` for Qwen, `reasoning_content` (empty when absent) for DeepSeek and GLM. |
 | Web search | One side request to the plan's Responses endpoint with the server-side `web_search` tool. It never enters the main chat request, so no hosted-tool prompt is needed. |
@@ -31,10 +31,10 @@ environment. The first one that has a value decides the endpoint, so a machine
 that already uses a China Token Plan subscription gets a working model picker
 with no new key.
 
-Before that lookup runs, the Host half imports the key Qwen Code already
-configured — `$QWEN_HOME/settings.json` (`env.QWENCLOUD_TOKEN_PLAN_API_KEY`, or
-a `.env` beside it) — into the DeepSeek Harness credential store. A stored key
-is never overwritten, so setting one in DSH stays authoritative.
+Qwen Code has no sign-in flow for this product: a Token Plan key is pasted
+once into Qwen Code and stored as plain configuration, so there is nothing to
+import from a login. Point the plugin at a key through the credential store or
+the environment and it works; there is no OAuth to perform.
 
 Set `baseURL` explicitly to pin one endpoint and drop the chain; that is the
 way to require the plan's own host. Model discovery follows the adopted host.
@@ -69,8 +69,8 @@ dsh plugin --profile web add /path/to/dsh-plugin-qwenai-cloud-cn
 
 or install the directory from **Plugins → Add plugin**.
 
-Nothing else is required when the machine already has a Token Plan key in
-DSH or in Qwen Code. To add the plan's own key instead of an adopted one:
+Nothing else is required when the machine already has a Token Plan credential
+in DSH. To add the plan's own key instead of an adopted one:
 
 ```sh
 export QWENCLOUD_TOKEN_PLAN_API_KEY="sk-sp-…"
@@ -82,6 +82,17 @@ serves both.
 
 Then pick `Qwen AI Cloud (China) Token Plan/qwen3.8-max` (or another offered
 model) in the model picker.
+
+## Model selection
+
+The offered list is what the endpoint advertises plus the ids the deployment
+declares; a model is never offered just because the seed table knows its name.
+
+A route id that another installed adapter already declares in its own catalog
+(for example `qwen-token-plan-cn` from `llm-pi-ai`) keeps that adapter's Models
+row: the plugin supplies the live adapter behind the row and skips registering
+a duplicate directory entry. Editing that row writes the other adapter's
+settings, so declare the models in this plugin's config instead.
 
 ## Configuration
 

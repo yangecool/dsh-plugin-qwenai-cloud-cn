@@ -29,6 +29,13 @@ function hostContext(values) {
       return undefined;
     },
     on() {},
+    effect(callback) {
+      return callback();
+    },
+    settings: { configure() {} },
+    inject(_names, callback) {
+      callback(this);
+    },
   };
 }
 
