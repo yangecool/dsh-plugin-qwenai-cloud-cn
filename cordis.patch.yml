@@ -1,0 +1,20 @@
+# dsh-plugin-qwenai-cloud-cn — bundle patch.
+#
+# One row mounts the Host half (lib/index.js): the Qwen AI Cloud (China)
+# Token Plan route on the `llm` seam and its subscription search on the `web`
+# seam. `providers` makes the route selectable in the Models page and picker;
+# without a configured profile no adapter route is registered at all.
+#
+# The key is not stored here. Set QWENCLOUD_TOKEN_PLAN_API_KEY through the
+# credentials service or export it before launch.
+- insert:
+    - id: qwenai-cloud-cn
+      name: 'dsh-plugin-qwenai-cloud-cn'
+      config:
+        providers:
+          qwenai-cloud-cn:
+            displayName: Qwen AI Cloud (China) Token Plan
+            apiKeyEnv: QWENCLOUD_TOKEN_PLAN_API_KEY
+        webSearch:
+          enabled: true
+          model: qwen3.8-flash

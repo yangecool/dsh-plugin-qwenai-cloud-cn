@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Qwen AI Cloud CN Token Plan",
+    "description": "Adds the Qwen AI Cloud (China) Token Plan route: an sk-sp- subscription key over the plan's compatible endpoint, per-model thinking levels, live model discovery, and subscription web search that stays out of Auto review requests."
+  }
+}

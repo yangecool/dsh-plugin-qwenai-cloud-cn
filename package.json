@@ -1,0 +1,48 @@
+{
+  "name": "dsh-plugin-qwenai-cloud-cn",
+  "version": "0.1.0",
+  "description": "Qwen AI Cloud (China) Token Plan for DeepSeek Harness: the sk-sp- subscription route with its per-family reasoning shapes, model discovery, subscription web search, and an Auto review-safe answer shape.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/host",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "qwen",
+    "token-plan",
+    "web-search"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/host/*.test.mjs tests/host/llm/*.test.mjs",
+    "check": "node --check lib/index.js"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-credentials": "^0.2.2-rc.3",
+    "@deepseek-ai/dsh-launch-environment": "^0.2.2-rc.3",
+    "@deepseek-ai/dsh-llm": "^0.2.2-rc.3",
+    "@deepseek-ai/dsh-timeout": "^0.2.2-rc.3",
+    "@deepseek-ai/schemastery": "^3.19.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

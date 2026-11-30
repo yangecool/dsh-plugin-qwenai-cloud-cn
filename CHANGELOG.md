@@ -1,0 +1,50 @@
+# Changelog
+
+All notable changes to this plugin are documented here. Version numbers follow
+[SemVer](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- **No paste step**: the route adopts whichever Token Plan credential the
+  machine already holds (`QWENCLOUD_TOKEN_PLAN_API_KEY`, then
+  `QWEN_TOKEN_PLAN_CN_API_KEY`, then `QWEN_TOKEN_PLAN_API_KEY`), pairing each
+  key with the host that issued it. Model discovery follows the adopted host.
+- **Qwen Code import**: an unset plan reference is seeded from
+  `$QWEN_HOME/settings.json` (`env`) or its `.env`. A stored key is never
+  overwritten.
+
+## [0.1.0] - 2026-11-30
+
+First release: the Qwen AI Cloud (China) Token Plan route for DeepSeek Harness.
+
+### Added
+
+- **Token Plan route**: `qwenai-cloud-cn` on the `llm` seam, Chat Completions
+  against `https://token-plan.maas.qianwenai.com/compatible-mode/v1`, with the
+  `sk-sp-` credential requirement and `QWENCLOUD_TOKEN_PLAN_API_KEY` as the
+  default reference.
+- **Per-family reasoning**: `reasoning_effort` (and `none` to disable) for the
+  tiered Qwen models, `enable_thinking` plus effort for DeepSeek-on-DashScope,
+  toggle only for `qwen3.7-plus` and `glm-5.3`; `off` is offered wherever the
+  family can disable thinking.
+- **Per-family replay**: Qwen assistant turns replay `reasoning`, DeepSeek and
+  GLM replay `reasoning_content` (empty when the turn carried none).
+- **Seed catalog and discovery**: the Qwen Code seed table without `kimi-k3`,
+  merged with the live `GET /models` listing behind a five-minute cache.
+- **Auto review-safe answers**: auxiliary requests declare no tools, and the
+  review answer is folded to reasoning blocks plus one JSON text block.
+- **Subscription web search**: one Responses side request with the server-side
+  `web_search` tool, citations from `url_citation` annotations and
+  `web_search_call` sources, owned per session route.
+- **Display resources**: localized plugin title and description, original icon.
+
+### Known limits
+
+- No usage/credit surface: the plan exposes no balance endpoint.
+- No usage-attribution header: `X-DashScope-Source-Config` belongs to Qwen
+  Code's own channel and is optional on this endpoint.
+- Live verification against the plan host requires an `sk-sp-` key for
+  `platform.qianwenai.com`; the wire path was exercised against a Token Plan
+  host during development, and the plan host differs only in URL and headers.
