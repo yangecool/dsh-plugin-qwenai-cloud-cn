@@ -5,6 +5,22 @@ All notable changes to this plugin are documented here. Version numbers follow
 
 ## [Unreleased]
 
+### Added
+
+- **Model picker in Settings → Models**: the provider card lists the route's
+  chat models with checkboxes and saves `visibleModels`, which is what the chat
+  selector is filtered by.
+- **Review badges**: every offered model is marked `auto-review ready` or
+  `auto-review unverified`, based on whether it refused a destructive
+  production call under the real Auto review policy.
+
+### Fixed
+
+- **Auto review never received its policy**: `GenerateOptions.system` was
+  dropped, so reviewers answered as ordinary chat models and every reviewed
+  tool call was denied. All 13 chat models now return a valid decision.
+- A declared model now keeps the seed's review readiness instead of losing it.
+
 ### Changed
 
 - A route id already declared by another adapter (such as `llm-pi-ai`'s

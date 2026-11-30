@@ -85,6 +85,17 @@ model) in the model picker.
 
 ## Model selection
 
+Settings → Models → the provider card carries a picker: tick the models you
+want in the chat selector and save. It writes `providers.<route>.visibleModels`
+into this plugin's config, and the Host adapter filters the selector by it, so
+the endpoint's other chat models never appear.
+
+Each model also carries a review badge in the selector: `可自动审查` for a model
+that refused a destructive production call under the real Auto review policy,
+`未适配自动审查` otherwise. DSH exposes no hook that could intercept a model
+selection, so the badge plus the picker are the warning surface; a modal on
+select is not possible without a host change.
+
 The offered list is what the endpoint advertises plus the ids the deployment
 declares; a model is never offered just because the seed table knows its name.
 
