@@ -73,6 +73,7 @@ describe('QwenAiCloudAdapter', () => {
         const response = await fetch(`${target.baseURL}/models`);
         return (await response.json()).data;
       } },
+      modelsDev: { load: async () => new Map([['qwen9-max', { context: 262144, image: false }]]) },
     });
   }
 
@@ -130,6 +131,14 @@ describe('QwenAiCloudAdapter', () => {
     assert.ok(!ids.includes('wan2.7-image'));
     assert.ok(!ids.includes('qwen-audio-3.0-tts-plus'));
     assert.ok(!ids.includes('auto'));
+  });
+
+  it('takes an undeclared model\'s window from the remote catalog', async () => {
+    const resolved = await adapterFor().resolveModel('route', 'qwen9-max');
+    assert.equal(resolved.context.contextWindow, 262144);
+    assert.deepEqual(resolved.inputModalities, ['text']);
+    const unknown = await adapterFor().resolveModel('route', 'qwen-nowhere');
+    assert.equal(unknown.context.contextWindow, 1_000_000);
   });
 
   it('exposes off plus the declared levels on a tiered model', async () => {
