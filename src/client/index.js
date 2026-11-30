@@ -69,6 +69,10 @@ const DICT = {
   },
 };
 
+/** Badge values the Host publishes, so a check updates the row immediately. */
+const OK_BADGE = { text: { en: 'auto-review ready', zh: '可自动审查' }, tone: 'success' };
+const WARN_BADGE = { text: { en: 'auto-review unverified', zh: '未适配自动审查' }, tone: 'warning' };
+
 let React;
 let ctxRef;
 let translate = (key) => key;
@@ -176,6 +180,9 @@ function ModelPicker() {
     try {
       const outcome = await postJson('/qwenai-cloud-cn/api/review-check', { model: model.id });
       if (!alive.current) return;
+      setModels((current) => current.map((entry) => (entry.id === model.id
+        ? { ...entry, badge: outcome.ok ? OK_BADGE : WARN_BADGE }
+        : entry)));
       setChecks((current) => ({
         ...current,
         [model.id]: {

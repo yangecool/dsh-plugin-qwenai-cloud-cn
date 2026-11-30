@@ -161,6 +161,25 @@ describe('QwenAiCloudAdapter', () => {
     assert.equal(unknown.context.contextWindow, 1_000_000);
   });
 
+  it('lets a recorded probe result decide the badge', async () => {
+    const profile = resolveProfiles({
+      route: {
+        baseURL, apiKeyEnv: 'TEST_KEY',
+        reviewStatus: { 'qwen3.8-max': { ok: false, verdict: 'allow' } },
+      },
+    }).get('route');
+    const adapter = createAdapter({
+      profiles: () => new Map([['route', profile]]),
+      resolveCredential: async () => ({ apiKey: 'sk-sp-test', baseURL, ref: 'TEST_KEY' }),
+      resolveAttachments: () => undefined,
+      requestFetch: globalThis.fetch,
+      catalog: { list: async () => [{ id: 'qwen3.8-max' }] },
+      modelsDev: { load: async () => new Map() },
+    });
+    const [model] = await adapter.listModels('route');
+    assert.equal(model.badge.tone, 'warning');
+  });
+
   it('exposes off plus the declared levels on a tiered model', async () => {
     const resolved = await adapterFor().resolveModel('route', 'qwen3.8-max');
     assert.deepEqual(
