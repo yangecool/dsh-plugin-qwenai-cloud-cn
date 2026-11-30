@@ -57,32 +57,39 @@ function badgeText(badge) {
   return text?.[language] ?? text?.en ?? '';
 }
 
-/** Unwrap a RemoteResult, a bare value, or an array. */
-function unwrap(value, fallback) {
-  if (Array.isArray(value)) return value;
-  if (value === undefined || value === null) return fallback;
-  if (typeof value === 'object' && 'ok' in value) return value.ok ? value.value : fallback;
-  return value;
-}
-
-/** Read the offered models and the saved subset. */
+/**
+ * Read the route's unfiltered offer and the saved subset.
+ *
+ * The session catalog is already narrowed to the saved subset, so it cannot
+ * show a model that is available to add back; the Host route carries the full
+ * offer. `settings.describe` supplies the revision a write must echo.
+ */
 async function readPanel() {
-  const catalog = unwrap(await ctxRef.remote.session.modelCatalog(), { groups: [] });
-  const group = (catalog.groups ?? []).find((entry) => entry.id === ROUTE);
-  const models = group?.models ?? [];
-  let selected = models.map((model) => model.id);
+  const response = await fetch('/qwenai-cloud-cn/api/models', {
+    credentials: 'same-origin',
+    headers: { accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const body = await response.json();
+  const models = Array.isArray(body.models) ? body.models : [];
+  const offered = new Set(models.map((model) => model.id));
+  const saved = Array.isArray(body.visible) ? body.visible.filter((id) => offered.has(id)) : [];
+  let selected = saved.length > 0 ? saved : models.map((model) => model.id);
+  let revision;
   try {
-    const described = unwrap(await ctxRef.remote.settings.describe(), []);
-    const row = (Array.isArray(described) ? described : []).find((entry) => entry.ns === NS);
-    const current = row?.value?.providers?.[ROUTE]?.visibleModels;
+    const described = await ctxRef.remote.settings.describe();
+    const view = described?.ok ? described.value : undefined;
+    const namespace = view?.namespaces?.find((entry) => entry.ns === NS);
+    if (typeof namespace?.revision === 'number') revision = namespace.revision;
+    const current = namespace?.value?.providers?.[ROUTE]?.visibleModels;
     if (Array.isArray(current) && current.length > 0) {
-      const offered = new Set(models.map((model) => model.id));
       selected = current.filter((id) => offered.has(id));
     }
   } catch {
-    // No readable settings view: offer everything and let the user narrow it.
+    // Without a readable settings view the write still needs a revision, so
+    // one is re-read immediately before saving.
   }
-  return { models, selected };
+  return { models, selected, revision };
 }
 
 /** The provider-card picker. */
@@ -90,6 +97,7 @@ function ModelPicker() {
   const [phase, setPhase] = React.useState('loading');
   const [models, setModels] = React.useState([]);
   const [checked, setChecked] = React.useState([]);
+  const [revision, setRevision] = React.useState(undefined);
   const [note, setNote] = React.useState(undefined);
 
   const refresh = React.useCallback(async () => {
@@ -98,6 +106,7 @@ function ModelPicker() {
       const next = await readPanel();
       setModels(next.models);
       setChecked(next.selected);
+      setRevision(next.revision);
       setPhase('ready');
     } catch {
       setPhase('failed');
@@ -118,11 +127,14 @@ function ModelPicker() {
   const save = async () => {
     setPhase('saving');
     try {
+      // The write requires the revision it is based on; re-read when the first
+      // read could not supply one.
+      const expected = revision ?? (await readPanel()).revision;
       await ctxRef.remote.settings.mutate(NS, [{
         op: 'set',
         path: ['providers', ROUTE, 'visibleModels'],
         value: checked,
-      }]);
+      }], expected);
       setPhase('ready');
       setNote(translate('saved'));
     } catch (error) {

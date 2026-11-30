@@ -90,6 +90,11 @@ want in the chat selector and save. It writes `providers.<route>.visibleModels`
 into this plugin's config, and the Host adapter filters the selector by it, so
 the endpoint's other chat models never appear.
 
+The picker reads the route's *unfiltered* offer from a same-origin Host route
+(`GET /qwenai-cloud-cn/api/models`), because the session catalog is already
+narrowed to the saved subset and could not show a model that is available to
+add back.
+
 Each model also carries a review badge in the selector: `可自动审查` for a model
 that refused a destructive production call under the real Auto review policy,
 `未适配自动审查` otherwise. DSH exposes no hook that could intercept a model
