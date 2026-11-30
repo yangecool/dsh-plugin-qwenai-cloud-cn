@@ -134,7 +134,10 @@ describe('QwenAiCloudAdapter', () => {
 
   it('exposes off plus the declared levels on a tiered model', async () => {
     const resolved = await adapterFor().resolveModel('route', 'qwen3.8-max');
-    assert.deepEqual(resolved.reasoning.efforts.map((effort) => effort.id), ['off', 'low', 'medium', 'xhigh']);
+    assert.deepEqual(
+      resolved.reasoning.efforts.map((effort) => effort.id),
+      ['off', 'low', 'medium', 'high', 'xhigh', 'max'],
+    );
     assert.equal(resolved.reasoning.defaultEffort, 'xhigh');
     assert.equal(resolved.context.contextWindow, 1_000_000);
   });

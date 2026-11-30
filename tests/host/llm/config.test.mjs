@@ -21,7 +21,7 @@ describe('resolveProfiles', () => {
     const ids = profile.models.map((model) => model.id);
     assert.ok(ids.includes('qwen3.8-max'));
     assert.ok(!ids.includes('kimi-k3'));
-    assert.equal(profile.models.length, 7);
+    assert.equal(profile.models.length, 13);
   });
 
   it('keeps the seed thinking shape when a deployment corrects one field', () => {
@@ -33,7 +33,7 @@ describe('resolveProfiles', () => {
     const model = modelOf(profile, 'qwen3.8-max');
     assert.equal(model.name, 'Qwen3.8 Max (long)');
     assert.equal(model.contextWindow, 2_000_000);
-    assert.deepEqual(model.reasoning.efforts, ['low', 'medium', 'xhigh']);
+    assert.deepEqual(model.reasoning.efforts, ['low', 'medium', 'high', 'xhigh', 'max']);
     assert.equal(model.reasoning.defaultEffort, 'xhigh');
   });
 
@@ -48,13 +48,13 @@ describe('resolveProfiles', () => {
     }).get('route');
     const qwen = modelOf(profile, 'qwen3.8-max');
     assert.deepEqual([...qwen.input], ['text', 'image']);
-    assert.deepEqual(qwen.reasoning.efforts, ['low', 'medium', 'xhigh']);
+    assert.deepEqual(qwen.reasoning.efforts, ['low', 'medium', 'high', 'xhigh', 'max']);
     assert.equal(qwen.reasoning.defaultEffort, 'xhigh');
     const deepseek = modelOf(profile, 'deepseek-v4.1-flash-1017');
     assert.deepEqual([...deepseek.input], ['text', 'image']);
     assert.deepEqual(deepseek.reasoning.efforts, ['low', 'high', 'max']);
     assert.equal(deepseek.reasoning.disableField, 'enable_thinking');
-    assert.equal(deepseek.requiresReasoningContent, undefined);
+    assert.equal(deepseek.requiresReasoningContent, true);
   });
 
   it('appends a model the seed does not know', () => {

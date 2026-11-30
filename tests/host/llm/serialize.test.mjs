@@ -27,11 +27,22 @@ describe('thinkingFields', () => {
 
   it('sends only the toggle for toggle-only models', () => {
     assert.deepEqual(thinkingFields(model('qwen3.7-plus'), undefined), { enable_thinking: true });
-    assert.deepEqual(thinkingFields(model('glm-5.3'), 'off'), { enable_thinking: false });
+    assert.deepEqual(thinkingFields(model('glm-5.2'), 'off'), { enable_thinking: false });
   });
 
   it('rejects a level the model does not offer', () => {
     assert.throws(() => thinkingFields(model('qwen4-max'), 'medium'), /does not support reasoning effort/);
+    assert.throws(() => thinkingFields(model('deepseek-v4-pro'), 'low'), /does not support reasoning effort/);
+  });
+
+  it('offers the full top end on the flagship Qwen models', () => {
+    assert.deepEqual(thinkingFields(model('qwen3.8-max'), 'max'), { reasoning_effort: 'max' });
+    assert.deepEqual(thinkingFields(model('qwen3.8-flash'), 'max'), { reasoning_effort: 'max' });
+  });
+
+  it('never disables thinking on a mandatory-thinking model', () => {
+    assert.throws(() => thinkingFields(model('glm-5.3'), 'off'), /cannot disable reasoning/);
+    assert.deepEqual(thinkingFields(model('glm-5.3'), undefined), { enable_thinking: true });
   });
 
   it('rejects effort on a model with no reasoning declaration', () => {
