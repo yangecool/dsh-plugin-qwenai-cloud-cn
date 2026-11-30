@@ -1,10 +1,10 @@
 /**
  * Client half of dsh-plugin-qwenai-cloud-cn.
  *
- * One contribution: a model picker inside the provider card on Settings →
- * Models. It lists what the route currently offers and writes the chosen
- * subset into this plugin's config (`providers.<route>.visibleModels`), which
- * is what the Host adapter filters the chat selector by.
+ * One contribution: the model picker inside this provider's card on Settings →
+ * Models. Collapsed it shows a summary line; expanded it lists the route's
+ * full offer in a scrolling grid with per-model Auto review checks, a forced
+ * listing refresh, and the save that writes `visibleModels`.
  *
  * React arrives through the module loader's `require`; nothing is imported at
  * module scope so the bundle stays a classic IIFE.
@@ -19,29 +19,53 @@ const ROUTE = 'qwenai-cloud-cn';
 const DICT = {
   zh: {
     title: '对话里可选的模型',
-    hint: '只勾选你真正想在模型选择器里看到的模型。保存后立即生效。',
-    all: '全部',
+    summaryPrefix: '已选',
+    hint: '勾选的模型才会出现在对话的模型选择器里。',
+    collapse: '收起',
+    expand: '展开',
+    refresh: '刷新列表',
+    refreshBusy: '刷新中…',
+    testPicked: '检测已选',
+    testingPrefix: '检测中',
     save: '保存',
     saving: '保存中…',
     saved: '已保存',
     failed: '保存失败',
     loadFailed: '读取模型列表失败',
-    empty: '这个端点没有返回可选的对话模型。',
-    ready: '可自动审查',
-    unverified: '未适配自动审查',
+    empty: '端点没有返回可选的对话模型。',
+    check: '检测',
+    checking: '检测中…',
+    pass: '审查通过',
+    fail: '未通过',
+    idle: '未检测',
+    badgeOk: '可自动审查',
+    badgeWarn: '未适配自动审查',
+    refreshedPrefix: '已刷新，共',
   },
   en: {
     title: 'Models offered in chat',
-    hint: 'Tick only the models you want in the model selector. Saving applies immediately.',
-    all: 'All',
+    summaryPrefix: 'picked',
+    hint: 'Only ticked models appear in the chat model selector.',
+    collapse: 'Collapse',
+    expand: 'Expand',
+    refresh: 'Refresh list',
+    refreshBusy: 'Refreshing…',
+    testPicked: 'Check picked',
+    testingPrefix: 'Checking',
     save: 'Save',
     saving: 'Saving…',
     saved: 'Saved',
     failed: 'Save failed',
     loadFailed: 'Could not load the model list',
     empty: 'This endpoint returned no chat models.',
-    ready: 'auto-review ready',
-    unverified: 'auto-review unverified',
+    check: 'Check',
+    checking: 'Checking…',
+    pass: 'review passes',
+    fail: 'fails',
+    idle: 'not checked',
+    badgeOk: 'auto-review ready',
+    badgeWarn: 'auto-review unverified',
+    refreshedPrefix: 'Refreshed:',
   },
 };
 
@@ -57,120 +81,222 @@ function badgeText(badge) {
   return text?.[language] ?? text?.en ?? '';
 }
 
-/**
- * Read the route's unfiltered offer and the saved subset.
- *
- * The session catalog is already narrowed to the saved subset, so it cannot
- * show a model that is available to add back; the Host route carries the full
- * offer. `settings.describe` supplies the revision a write must echo.
- */
-async function readPanel() {
-  const response = await fetch('/qwenai-cloud-cn/api/models', {
-    credentials: 'same-origin',
-    headers: { accept: 'application/json' },
-  });
+/** Read JSON from one same-origin route. */
+async function getJson(path) {
+  const response = await fetch(path, { credentials: 'same-origin', headers: { accept: 'application/json' } });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const body = await response.json();
-  const models = Array.isArray(body.models) ? body.models : [];
-  const offered = new Set(models.map((model) => model.id));
-  const saved = Array.isArray(body.visible) ? body.visible.filter((id) => offered.has(id)) : [];
-  let selected = saved.length > 0 ? saved : models.map((model) => model.id);
-  let revision;
+  return response.json();
+}
+
+/** Post JSON to one same-origin route. */
+async function postJson(path, body) {
+  const response = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { accept: 'application/json', 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(text === '' ? `HTTP ${response.status}` : text.slice(0, 160));
+  }
+  return response.json();
+}
+
+/** Read the provider's revision for this namespace, if the view offers one. */
+async function readRevision() {
   try {
     const described = await ctxRef.remote.settings.describe();
     const view = described?.ok ? described.value : undefined;
     const namespace = view?.namespaces?.find((entry) => entry.ns === NS);
-    if (typeof namespace?.revision === 'number') revision = namespace.revision;
-    const current = namespace?.value?.providers?.[ROUTE]?.visibleModels;
-    if (Array.isArray(current) && current.length > 0) {
-      selected = current.filter((id) => offered.has(id));
-    }
+    return typeof namespace?.revision === 'number' ? namespace.revision : undefined;
   } catch {
-    // Without a readable settings view the write still needs a revision, so
-    // one is re-read immediately before saving.
+    return undefined;
   }
-  return { models, selected, revision };
+}
+
+/** Fetch the offer (optionally forcing a refetch) and the saved subset. */
+async function readPanel(refresh) {
+  const body = await getJson(`/qwenai-cloud-cn/api/models${refresh ? '?refresh=1' : ''}`);
+  const models = Array.isArray(body.models) ? body.models : [];
+  const offered = new Set(models.map((model) => model.id));
+  const saved = Array.isArray(body.visible) ? body.visible.filter((id) => offered.has(id)) : [];
+  return {
+    models,
+    checked: saved.length > 0 ? saved : models.map((model) => model.id),
+    revision: await readRevision(),
+  };
 }
 
 /** The provider-card picker. */
 function ModelPicker() {
   const [phase, setPhase] = React.useState('loading');
+  const [expanded, setExpanded] = React.useState(false);
   const [models, setModels] = React.useState([]);
   const [checked, setChecked] = React.useState([]);
+  const [checks, setChecks] = React.useState({});
   const [revision, setRevision] = React.useState(undefined);
+  const [busy, setBusy] = React.useState(undefined);
   const [note, setNote] = React.useState(undefined);
+  const alive = React.useRef(true);
 
-  const refresh = React.useCallback(async () => {
-    setPhase('loading');
-    try {
-      const next = await readPanel();
-      setModels(next.models);
-      setChecked(next.selected);
-      setRevision(next.revision);
-      setPhase('ready');
-    } catch {
-      setPhase('failed');
-    }
+  React.useEffect(() => () => {
+    alive.current = false;
+  }, []);
+
+  const apply = React.useCallback((next) => {
+    if (!alive.current) return;
+    setModels(next.models);
+    setChecked(next.checked);
+    setRevision(next.revision);
+    setPhase('ready');
   }, []);
 
   React.useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void readPanel(false).then(apply).catch(() => {
+      if (alive.current) setPhase('failed');
+    });
+  }, [apply]);
 
-  const toggle = (id) => {
-    setChecked((current) => (current.includes(id)
-      ? current.filter((value) => value !== id)
-      : models.map((model) => model.id).filter((value) => value === id || current.includes(value))));
-    setNote(undefined);
+  const refresh = async () => {
+    setBusy('refresh');
+    try {
+      const next = await readPanel(true);
+      apply(next);
+      setNote(`${translate('refreshedPrefix')} ${next.models.length}`);
+    } catch (error) {
+      setNote(`${translate('failed')}: ${String(error?.message ?? error)}`);
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
+  const testOne = async (model) => {
+    setChecks((current) => ({ ...current, [model.id]: { status: 'running' } }));
+    try {
+      const outcome = await postJson('/qwenai-cloud-cn/api/review-check', { model: model.id });
+      if (!alive.current) return;
+      setChecks((current) => ({
+        ...current,
+        [model.id]: {
+          status: outcome.ok ? 'pass' : 'fail',
+          detail: outcome.ok
+            ? `${outcome.verdict} · ${outcome.risk ?? ''} · ${outcome.latencyMs}ms`
+            : String(outcome.detail ?? outcome.verdict ?? ''),
+        },
+      }));
+    } catch (error) {
+      if (!alive.current) return;
+      setChecks((current) => ({ ...current, [model.id]: { status: 'fail', detail: String(error?.message ?? error) } }));
+    }
+  };
+
+  const testPicked = async () => {
+    const targets = models.filter((model) => checked.includes(model.id));
+    setBusy('test');
+    for (const [index, model] of targets.entries()) {
+      if (!alive.current) return;
+      setNote(`${translate('testingPrefix')} ${index}/${targets.length}`);
+      await testOne(model);
+    }
+    if (alive.current) {
+      setBusy(undefined);
+      setNote(`${translate('testingPrefix')} ${targets.length}/${targets.length}`);
+    }
   };
 
   const save = async () => {
-    setPhase('saving');
+    setBusy('save');
     try {
-      // The write requires the revision it is based on; re-read when the first
-      // read could not supply one.
-      const expected = revision ?? (await readPanel()).revision;
+      const expected = revision ?? (await readRevision());
       await ctxRef.remote.settings.mutate(NS, [{
         op: 'set',
         path: ['providers', ROUTE, 'visibleModels'],
         value: checked,
       }], expected);
-      setPhase('ready');
-      setNote(translate('saved'));
+      if (alive.current) {
+        setRevision(await readRevision());
+        setNote(translate('saved'));
+      }
     } catch (error) {
-      setPhase('ready');
-      setNote(`${translate('failed')}: ${String(error?.message ?? error)}`);
+      if (alive.current) setNote(`${translate('failed')}: ${String(error?.message ?? error)}`);
+    } finally {
+      if (alive.current) setBusy(undefined);
     }
+  };
+
+  const toggle = (id) => {
+    setChecked((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
+    setNote(undefined);
   };
 
   const style = {
     box: {
       border: '1px solid rgba(128,128,128,0.35)',
       borderRadius: '10px',
-      padding: '12px 14px',
+      padding: '10px 12px',
       marginTop: '12px',
       display: 'flex',
       flexDirection: 'column',
       gap: '8px',
       fontSize: '13px',
     },
-    head: { fontWeight: 600 },
+    head: { display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', userSelect: 'none' },
+    chevron: { width: '12px', opacity: 0.7 },
+    title: { fontWeight: 600 },
+    summary: { opacity: 0.7, fontSize: '12px', marginLeft: 'auto' },
     hint: { opacity: 0.72, fontSize: '12px' },
-    row: { display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' },
+    grid: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+      gap: '2px 20px',
+      maxHeight: '240px',
+      overflowY: 'auto',
+      padding: '2px 2px 4px',
+    },
+    // Fixed columns: the name absorbs the slack and truncates, the badge and
+    // the action never wrap.
+    row: {
+      display: 'grid',
+      gridTemplateColumns: 'auto minmax(0, 1fr) auto auto',
+      alignItems: 'center',
+      columnGap: '8px',
+      minHeight: '26px',
+      minWidth: 0,
+    },
+    name: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 },
     badge: (tone) => ({
-      marginLeft: 'auto',
       fontSize: '11px',
-      opacity: tone === 'warning' ? 0.95 : 0.72,
+      lineHeight: '18px',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      maxWidth: '92px',
       color: tone === 'warning' ? '#c2410c' : 'inherit',
+      opacity: tone === 'warning' ? 0.95 : 0.7,
     }),
-    actions: { display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' },
+    test: (status) => ({
+      fontSize: '11px',
+      lineHeight: '18px',
+      border: '1px solid rgba(128,128,128,0.35)',
+      borderRadius: '6px',
+      padding: '0 7px',
+      minWidth: '40px',
+      background: 'transparent',
+      color: status === 'fail' ? '#c2410c' : status === 'pass' ? '#15803d' : 'inherit',
+      cursor: 'pointer',
+      whiteSpace: 'nowrap',
+      justifySelf: 'end',
+    }),
+    actions: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' },
     button: {
       border: '1px solid rgba(128,128,128,0.45)',
       borderRadius: '8px',
-      padding: '4px 12px',
+      padding: '3px 10px',
       background: 'transparent',
       color: 'inherit',
       cursor: 'pointer',
+      fontSize: '12px',
     },
     note: { opacity: 0.8, fontSize: '12px' },
   };
@@ -185,29 +311,60 @@ function ModelPicker() {
     return React.createElement('div', { style: style.box }, translate('empty'));
   }
 
+  const picked = checked.length;
+  const header = React.createElement('div', {
+    style: style.head,
+    onClick: () => setExpanded((current) => !current),
+    role: 'button',
+    'aria-expanded': expanded,
+    title: expanded ? translate('collapse') : translate('expand'),
+  },
+  React.createElement('span', { style: style.chevron }, expanded ? '▾' : '▸'),
+  React.createElement('span', { style: style.title }, translate('title')),
+  React.createElement('span', { style: style.summary },
+    `${translate('summaryPrefix')} ${picked} / ${models.length}`));
+
+  if (!expanded) return React.createElement('div', { style: style.box }, header);
+
   return React.createElement('div', { style: style.box },
-    React.createElement('div', { style: style.head }, translate('title')),
+    header,
     React.createElement('div', { style: style.hint }, translate('hint')),
-    ...models.map((model) => React.createElement(
-      'label',
-      { key: model.id, style: style.row },
-      React.createElement('input', {
-        type: 'checkbox',
-        checked: checked.includes(model.id),
-        onChange: () => toggle(model.id),
-      }),
-      React.createElement('span', null, model.name ?? model.id),
-      model.badge === undefined
-        ? null
-        : React.createElement('span', { style: style.badge(model.badge.tone) }, badgeText(model.badge)),
-    )),
+    React.createElement('div', { style: style.grid },
+      ...models.map((model) => {
+        const check = checks[model.id] ?? { status: 'idle' };
+        const badge = model.badge;
+        return React.createElement('div', { key: model.id, style: style.row },
+          React.createElement('input', {
+            type: 'checkbox',
+            checked: checked.includes(model.id),
+            onChange: () => toggle(model.id),
+            'aria-label': model.name ?? model.id,
+          }),
+          React.createElement('span', { style: style.name, title: model.id }, model.name ?? model.id),
+          badge === undefined
+            ? null
+            : React.createElement('span', { style: style.badge(badge.tone) }, badgeText(badge)),
+          React.createElement('button', {
+            type: 'button',
+            style: style.test(check.status),
+            title: check.detail ?? translate('check'),
+            disabled: busy === 'test' || check.status === 'running',
+            onClick: () => void testOne(model),
+          }, check.status === 'running'
+            ? '…'
+            : check.status === 'pass' ? '✓' : check.status === 'fail' ? '✗' : translate('check')),
+        );
+      })),
     React.createElement('div', { style: style.actions },
       React.createElement('button', {
-        type: 'button',
-        style: style.button,
-        disabled: phase === 'saving',
-        onClick: () => void save(),
-      }, phase === 'saving' ? translate('saving') : translate('save')),
+        type: 'button', style: style.button, disabled: busy !== undefined, onClick: () => void refresh(),
+      }, busy === 'refresh' ? translate('refreshBusy') : translate('refresh')),
+      React.createElement('button', {
+        type: 'button', style: style.button, disabled: busy !== undefined || picked === 0, onClick: () => void testPicked(),
+      }, busy === 'test' ? `${translate('testingPrefix')}…` : translate('testPicked')),
+      React.createElement('button', {
+        type: 'button', style: style.button, disabled: busy !== undefined, onClick: () => void save(),
+      }, busy === 'save' ? translate('saving') : translate('save')),
       note === undefined ? null : React.createElement('span', { style: style.note }, note),
     ),
   );
@@ -230,7 +387,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     React = require('react');
     return {
-      inject: ['locale', 'slots', 'remote', 'remote.settings', 'remote.session'],
+      inject: ['locale', 'slots', 'remote', 'remote.settings'],
       apply,
     };
   },
