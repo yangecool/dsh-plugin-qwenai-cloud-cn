@@ -37,6 +37,26 @@ describe('resolveProfiles', () => {
     assert.equal(model.reasoning.defaultEffort, 'xhigh');
   });
 
+  it('inherits the seed shape when a declared model omits input and levels', () => {
+    const profile = resolveProfiles({
+      route: {
+        models: [
+          { id: 'qwen3.8-max', name: 'Qwen3.8 Max' },
+          { id: 'deepseek-v4.1-flash-1017', name: 'Flash 1017', reasoningEfforts: ['low', 'high', 'max'], defaultEffort: 'high', disableField: 'enable_thinking' },
+        ],
+      },
+    }).get('route');
+    const qwen = modelOf(profile, 'qwen3.8-max');
+    assert.deepEqual([...qwen.input], ['text', 'image']);
+    assert.deepEqual(qwen.reasoning.efforts, ['low', 'medium', 'xhigh']);
+    assert.equal(qwen.reasoning.defaultEffort, 'xhigh');
+    const deepseek = modelOf(profile, 'deepseek-v4.1-flash-1017');
+    assert.deepEqual([...deepseek.input], ['text', 'image']);
+    assert.deepEqual(deepseek.reasoning.efforts, ['low', 'high', 'max']);
+    assert.equal(deepseek.reasoning.disableField, 'enable_thinking');
+    assert.equal(deepseek.requiresReasoningContent, undefined);
+  });
+
   it('appends a model the seed does not know', () => {
     const profile = resolveProfiles({
       route: {
