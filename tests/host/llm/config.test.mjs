@@ -86,11 +86,12 @@ describe('resolveProfiles', () => {
       profile.sources.map((source) => [source.apiKeyEnv, source.baseURL]),
       [
         ['QWENCLOUD_TOKEN_PLAN_API_KEY', 'https://token-plan.maas.qianwenai.com/compatible-mode/v1'],
+        ['QWENAI_CLOUD_CN_API_KEY', 'https://token-plan.maas.qianwenai.com/compatible-mode/v1'],
         ['QWEN_TOKEN_PLAN_CN_API_KEY', 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1'],
         ['QWEN_TOKEN_PLAN_API_KEY', 'https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1'],
       ],
     );
-    assert.deepEqual(profile.sources.map((source) => source.requiresTokenPlanKey), [true, false, false]);
+    assert.deepEqual(profile.sources.map((source) => source.requiresTokenPlanKey), [true, true, false, false]);
   });
 
   it('pins one endpoint when baseURL is set, dropping the chain', () => {
