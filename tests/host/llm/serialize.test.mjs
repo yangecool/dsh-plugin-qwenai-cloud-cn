@@ -31,13 +31,14 @@ describe('thinkingFields', () => {
   });
 
   it('rejects a level the model does not offer', () => {
-    assert.throws(() => thinkingFields(model('qwen4-max'), 'medium'), /does not support reasoning effort/);
+    assert.throws(() => thinkingFields(model('deepseek-v4-flash-0731'), 'xhigh'), /does not support reasoning effort/);
     assert.throws(() => thinkingFields(model('deepseek-v4-pro'), 'low'), /does not support reasoning effort/);
   });
 
   it('offers the full top end on the flagship Qwen models', () => {
-    assert.deepEqual(thinkingFields(model('qwen3.8-max'), 'max'), { reasoning_effort: 'max' });
-    assert.deepEqual(thinkingFields(model('qwen3.8-flash'), 'max'), { reasoning_effort: 'max' });
+    for (const id of ['qwen3.8-max', 'qwen3.8-flash', 'qwen4-max']) {
+      assert.deepEqual(thinkingFields(model(id), 'max'), { reasoning_effort: 'max' }, id);
+    }
   });
 
   it('never disables thinking on a mandatory-thinking model', () => {
@@ -84,6 +85,16 @@ describe('serializeRequest', () => {
     assert.equal(body.tools[0].function.name, 'bash');
     assert.equal(body.reasoning_effort, 'xhigh');
     assert.equal('temperature' in body, false);
+  });
+
+  it('leads with the system prompt a one-shot caller supplied', async () => {
+    const body = await serializeRequest(
+      { ...baseOptions, system: 'review policy' },
+      model('qwen3.8-max'),
+      undefined,
+    );
+    assert.deepEqual(body.messages[0], { role: 'system', content: 'review policy' });
+    assert.equal(body.messages[1].content, 'policy');
   });
 
   it('never declares tools for Auto review, session title, or compaction', async () => {

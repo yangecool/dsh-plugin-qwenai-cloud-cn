@@ -133,6 +133,26 @@ describe('QwenAiCloudAdapter', () => {
     assert.ok(!ids.includes('auto'));
   });
 
+  it('badges review readiness and honours an explicit visible subset', async () => {
+    const all = await adapterFor().listModels('route');
+    const byId = new Map(all.map((model) => [model.id, model]));
+    assert.equal(byId.get('qwen3.8-max').badge.tone, 'success');
+    assert.equal(byId.get('qwen9-max').badge.tone, 'warning');
+
+    const profile = resolveProfiles({
+      route: { baseURL, apiKeyEnv: 'TEST_KEY', visibleModels: ['qwen9-max', 'qwen3.8-max'] },
+    }).get('route');
+    const scoped = createAdapter({
+      profiles: () => new Map([['route', profile]]),
+      resolveCredential: async () => ({ apiKey: 'sk-sp-test', baseURL, ref: 'TEST_KEY' }),
+      resolveAttachments: () => undefined,
+      requestFetch: globalThis.fetch,
+      catalog: { list: async () => [{ id: 'qwen3.8-max' }, { id: 'qwen9-max' }] },
+      modelsDev: { load: async () => new Map() },
+    });
+    assert.deepEqual((await scoped.listModels('route')).map((model) => model.id), ['qwen9-max', 'qwen3.8-max']);
+  });
+
   it('takes an undeclared model\'s window from the remote catalog', async () => {
     const resolved = await adapterFor().resolveModel('route', 'qwen9-max');
     assert.equal(resolved.context.contextWindow, 262144);

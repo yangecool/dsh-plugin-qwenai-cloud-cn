@@ -55,6 +55,7 @@ describe('resolveProfiles', () => {
     assert.deepEqual(deepseek.reasoning.efforts, ['low', 'high', 'max']);
     assert.equal(deepseek.reasoning.disableField, 'enable_thinking');
     assert.equal(deepseek.requiresReasoningContent, true);
+    assert.equal(deepseek.reviewVerified, true);
   });
 
   it('appends a model the seed does not know', () => {
