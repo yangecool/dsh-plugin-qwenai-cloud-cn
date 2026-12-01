@@ -58,5 +58,13 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yangecool/dsh-plugin-qwenai-cloud-cn.git"
+  },
+  "homepage": "https://github.com/yangecool/dsh-plugin-qwenai-cloud-cn#readme",
+  "bugs": {
+    "url": "https://github.com/yangecool/dsh-plugin-qwenai-cloud-cn/issues"
   }
 }
