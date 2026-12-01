@@ -35,10 +35,17 @@ describe('thinkingFields', () => {
     assert.throws(() => thinkingFields(model('deepseek-v4-pro'), 'low'), /does not support reasoning effort/);
   });
 
-  it('offers the full top end on the flagship Qwen models', () => {
-    for (const id of ['qwen3.8-max', 'qwen3.8-flash', 'qwen4-max']) {
+  it('offers the full top end on the Qwen3.8 models', () => {
+    for (const id of ['qwen3.8-max', 'qwen3.8-flash']) {
       assert.deepEqual(thinkingFields(model(id), 'max'), { reasoning_effort: 'max' }, id);
     }
+  });
+
+  it('maps Qwen4\'s retired max onto xhigh and no longer offers it', () => {
+    assert.deepEqual(thinkingFields(model('qwen4-max'), 'max'), { reasoning_effort: 'xhigh' });
+    assert.deepEqual(thinkingFields(model('qwen4-max'), 'xhigh'), { reasoning_effort: 'xhigh' });
+    assert.equal(model('qwen4-max').reasoning.efforts.includes('max'), false);
+    assert.equal(model('qwen3.8-max').reasoning.efforts.includes('max'), true);
   });
 
   it('never disables thinking on a mandatory-thinking model', () => {
