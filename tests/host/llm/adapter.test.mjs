@@ -133,6 +133,17 @@ describe('QwenAiCloudAdapter', () => {
     assert.ok(!ids.includes('auto'));
   });
 
+  it('refetches the listing after the cache is invalidated', async () => {
+    requests.length = 0;
+    const adapter = adapterFor();
+    await adapter.listOffered('route');
+    await adapter.listOffered('route');
+    assert.equal(requests.length, 1);
+    adapter.invalidateCatalog('route');
+    await adapter.listOffered('route');
+    assert.equal(requests.length, 2);
+  });
+
   it('badges review readiness and honours an explicit visible subset', async () => {
     const all = await adapterFor().listModels('route');
     const byId = new Map(all.map((model) => [model.id, model]));
@@ -178,6 +189,30 @@ describe('QwenAiCloudAdapter', () => {
     });
     const [model] = await adapter.listModels('route');
     assert.equal(model.badge.tone, 'warning');
+  });
+
+  it('declares GLM-5.4\'s display name and reasoning ladder', async () => {
+    const resolved = await adapterFor().resolveModel('route', 'glm-5.4');
+    assert.equal(resolved.name, 'GLM-5.4');
+    assert.deepEqual(resolved.reasoning.efforts.map((effort) => effort.id), ['low', 'high', 'max']);
+    assert.equal(resolved.reasoning.defaultEffort, 'max');
+    assert.equal(resolved.context.contextWindow, 1_048_576);
+    assert.equal(resolved.defaultMaxTokens, 131_072);
+  });
+
+  it('gives GLM-5.3 the same reasoning ladder as GLM-5.4', async () => {
+    const resolved = await adapterFor().resolveModel('route', 'glm-5.3');
+    assert.deepEqual(resolved.reasoning.efforts.map((effort) => effort.id), ['low', 'high', 'max']);
+    assert.equal(resolved.reasoning.defaultEffort, 'max');
+  });
+
+  it('sends GLM-5.4 its default effort without a thinking toggle', async () => {
+    requests.length = 0;
+    reply = REPLY;
+    await collect(adapterFor().stream(options({ model: 'glm-5.4' })));
+    assert.equal(requests[0].body.reasoning_effort, 'max');
+    assert.equal('enable_thinking' in requests[0].body, false);
+    assert.equal('temperature' in requests[0].body, false);
   });
 
   it('exposes off plus the declared levels on a tiered model', async () => {

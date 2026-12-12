@@ -21,7 +21,7 @@ describe('resolveProfiles', () => {
     const ids = profile.models.map((model) => model.id);
     assert.ok(ids.includes('qwen3.8-max'));
     assert.ok(!ids.includes('kimi-k3'));
-    assert.equal(profile.models.length, 13);
+    assert.equal(profile.models.length, 14);
   });
 
   it('keeps the seed thinking shape when a deployment corrects one field', () => {

@@ -50,7 +50,8 @@ describe('thinkingFields', () => {
 
   it('never disables thinking on a mandatory-thinking model', () => {
     assert.throws(() => thinkingFields(model('glm-5.3'), 'off'), /cannot disable reasoning/);
-    assert.deepEqual(thinkingFields(model('glm-5.3'), undefined), { enable_thinking: true });
+    assert.deepEqual(thinkingFields(model('glm-5.3'), undefined), { reasoning_effort: 'max' });
+    assert.deepEqual(thinkingFields(model('glm-5.3'), 'low'), { reasoning_effort: 'low' });
   });
 
   it('rejects effort on a model with no reasoning declaration', () => {

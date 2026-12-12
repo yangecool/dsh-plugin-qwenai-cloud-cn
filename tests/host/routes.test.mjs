@@ -11,12 +11,12 @@ function setup(llm) {
       return () => handlers.delete(path);
     },
   };
-  const dispose = registerRoutes({ webServer, connection: () => undefined, llm });
+  const dispose = registerRoutes({ webServer, llm });
   return { handlers, dispose };
 }
 
 /** Minimal request/response pair. */
-function invoke(handler, { method = 'GET', url = '/', body } = {}) {
+function invoke(handler, { method = 'GET', url = '/', body, peer = { principal: { kind: 'owner' } } } = {}) {
   const request = {
     method,
     url,
@@ -30,7 +30,7 @@ function invoke(handler, { method = 'GET', url = '/', body } = {}) {
     writeHead(status) { this.status = status; },
     end(chunk) { if (chunk !== undefined) chunks.push(chunk.toString()); },
   };
-  return handler(request, response).then(() => ({
+  return handler(request, response, peer).then(() => ({
     status: response.status,
     body: chunks.length === 0 ? undefined : JSON.parse(chunks.at(-1)),
   }));
@@ -50,6 +50,15 @@ describe('plugin routes', () => {
     assert.equal(result.status, 200);
     assert.deepEqual(result.body.models.map((model) => model.id), ['a', 'b']);
     assert.deepEqual(result.body.visible, ['a']);
+  });
+
+  it('rejects a non-owner peer', async () => {
+    const { handlers } = setup(llm);
+    const result = await invoke(handlers.get('/qwenai-cloud-cn/api/models'), {
+      peer: { principal: { kind: 'viewer' } },
+    });
+    assert.equal(result.status, 403);
+    assert.equal(result.body.error.code, 'forbidden');
   });
 
   it('refetches the listing when refresh=1', async () => {
