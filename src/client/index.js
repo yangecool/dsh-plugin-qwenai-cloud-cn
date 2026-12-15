@@ -69,6 +69,171 @@ const DICT = {
   },
 };
 
+/**
+ * Accent tint for the composer model selector when a QwenPlan model is active.
+ * Derived from #272ef8 at low mix ratios so the chip fits the neutral surfaces;
+ * the badge keeps its own readable pill on the tinted background.
+ */
+const SELECTOR_CSS = `
+/* QwenPlan capsule: usage ring + version tag + model + effort share one
+   #272ef8-derived surface. Hover changes only outline/text/chevron colors. */
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) {
+  --qwen-plan-capsule-bg: #eeeeff;
+  --qwen-plan-capsule-border: #d4d5fe;
+  --qwen-plan-capsule-border-hover: #b9bcff;
+  --qwen-plan-capsule-border-active: #a3a7ff;
+  --qwen-plan-badge-bg: #ffffff;
+  --qwen-plan-badge-fg: #3339d5;
+  --qwen-plan-text: #282a41;
+  --qwen-plan-text-hover: #1a1c31;
+  --qwen-plan-muted: #656582;
+  --qwen-plan-muted-hover: #585b78;
+  --qwen-plan-chevron: #777996;
+  --qwen-plan-chevron-hover: #5c60cf;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 10px 0 6px;
+  gap: 3px;
+  border-radius: 999px;
+  background: var(--qwen-plan-capsule-bg);
+  box-shadow: inset 0 0 0 1px var(--qwen-plan-capsule-border);
+  transition: box-shadow 150ms ease-out;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]):hover {
+  --qwen-plan-capsule-border: var(--qwen-plan-capsule-border-hover);
+  --qwen-plan-text: var(--qwen-plan-text-hover);
+  --qwen-plan-muted: var(--qwen-plan-muted-hover);
+  --qwen-plan-chevron: var(--qwen-plan-chevron-hover);
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]):has(> [data-slot="conversation.input.model"] button[aria-haspopup="menu"]:active:not(:disabled)) {
+  --qwen-plan-capsule-border: var(--qwen-plan-capsule-border-active);
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  box-sizing: border-box;
+  height: 30px;
+  max-width: none;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--qwen-plan-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: color 150ms ease-out;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"]:hover:not(:disabled),
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"]:active:not(:disabled),
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"][aria-expanded="true"] {
+  background: transparent;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  overflow: visible;
+  line-height: 1.2;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type > [data-provider-id="qwenai-cloud-cn"] {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--qwen-plan-text);
+  white-space: nowrap;
+  overflow: visible;
+  transition: color 150ms ease-out;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) [data-provider-id="qwenai-cloud-cn"] > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) [data-provider-id="qwenai-cloud-cn"] span:not([data-tone]) {
+  overflow: visible;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) [data-provider-id="qwenai-cloud-cn"] [data-tone] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: none;
+  width: 37px;
+  height: 18px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--qwen-plan-badge-bg);
+  color: var(--qwen-plan-badge-fg);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span + span {
+  flex: none;
+  margin-left: 7px;
+  color: var(--qwen-plan-muted);
+  font-size: 10.5px;
+  font-weight: 450;
+  line-height: 1.2;
+  overflow: visible;
+  transition: color 150ms ease-out;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > svg:last-child {
+  display: none;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"]::after {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 6px;
+  margin-left: 6px;
+  background-color: var(--qwen-plan-chevron);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 7'%3E%3Cpath d='M1 1L5.5 6L10 1' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 7'%3E%3Cpath d='M1 1L5.5 6L10 1' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform-origin: center;
+  transition: background-color 150ms ease-out, transform 150ms ease-out;
+}
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"][aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+body[data-ds-dark-theme] [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) {
+  --qwen-plan-capsule-bg: #2b2c56;
+  --qwen-plan-capsule-border: #46487b;
+  --qwen-plan-capsule-border-hover: #5c5f9c;
+  --qwen-plan-capsule-border-active: #6e72b3;
+  --qwen-plan-badge-bg: #484988;
+  --qwen-plan-badge-fg: #e0e2ff;
+  --qwen-plan-text: #f5f5ff;
+  --qwen-plan-text-hover: #ffffff;
+  --qwen-plan-muted: #bebfdf;
+  --qwen-plan-muted-hover: #d0d1ea;
+  --qwen-plan-chevron: #bbbfdf;
+  --qwen-plan-chevron-hover: #b9bbf4;
+}
+`;
+
+const STYLE_ID = `${PACKAGE}-selector-accent`;
+
+/** Insert the selector accent stylesheet once; returns its disposer. */
+function insertStyles() {
+  document.getElementById(STYLE_ID)?.remove();
+  const tag = document.createElement('style');
+  tag.id = STYLE_ID;
+  tag.dataset.plugin = PACKAGE;
+  tag.textContent = SELECTOR_CSS;
+  document.head.appendChild(tag);
+  return () => {
+    tag.remove();
+  };
+}
+
 /** Badge values the Host publishes, so a check updates the row immediately. */
 const OK_BADGE = { text: { en: 'auto-review ready', zh: '可自动审查' }, tone: 'success' };
 const WARN_BADGE = { text: { en: 'auto-review unverified', zh: '未适配自动审查' }, tone: 'warning' };
@@ -181,7 +346,7 @@ function ModelPicker() {
       const outcome = await postJson('/qwenai-cloud-cn/api/review-check', { model: model.id });
       if (!alive.current) return;
       setModels((current) => current.map((entry) => (entry.id === model.id
-        ? { ...entry, badge: outcome.ok ? OK_BADGE : WARN_BADGE }
+        ? { ...entry, reviewBadge: outcome.ok ? OK_BADGE : WARN_BADGE }
         : entry)));
       setChecks((current) => ({
         ...current,
@@ -339,7 +504,7 @@ function ModelPicker() {
     React.createElement('div', { style: style.grid },
       ...models.map((model) => {
         const check = checks[model.id] ?? { status: 'idle' };
-        const badge = model.badge;
+        const badge = model.reviewBadge ?? model.badge;
         return React.createElement('div', { key: model.id, style: style.row },
           React.createElement('input', {
             type: 'checkbox',
@@ -382,6 +547,7 @@ function apply(ctx) {
   ctxRef = ctx;
   translate = ctx.locale.bind(NS);
   ctx.effect(() => ctx.locale.register(NS, DICT), 'qwenai-cloud-cn: dictionaries');
+  ctx.effect(() => insertStyles(), 'qwenai-cloud-cn: selector accent');
   ctx.slots.inject('settings.models.provider-card', () => ctx.slots.register({
     name: 'settings.models.provider-card',
     key: NS,

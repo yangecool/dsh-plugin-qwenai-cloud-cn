@@ -167,4 +167,27 @@ describe('serializeRequest', () => {
     }, model('qwen3.8-max'), undefined);
     assert.deepEqual(body.messages[0], { role: 'tool', tool_call_id: 'c1', content: 'done' });
   });
+
+  it('keeps a tool-result image in the tool message', async () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+    const body = await serializeRequest({
+      ...baseOptions,
+      messages: [{
+        role: 'tool',
+        toolCallId: 'c1',
+        content: [
+          { type: 'text', text: '<path>x.png</path>' },
+          { type: 'image', attachment: { attachmentId: 'sha256:abc', mediaType: 'image/png', bytes: png.length, width: 1, height: 1 } },
+        ],
+      }],
+    }, model('deepseek-v4.1-flash-1214'), {
+      readImage: async (ref) => ({ ref, data: png }),
+    });
+    assert.equal(body.messages[0].role, 'tool');
+    assert.equal(body.messages[0].tool_call_id, 'c1');
+    assert.deepEqual(body.messages[0].content, [
+      { type: 'text', text: '<path>x.png</path>' },
+      { type: 'image_url', image_url: { url: `data:image/png;base64,${png.toString('base64')}` } },
+    ]);
+  });
 });

@@ -95,11 +95,13 @@ The picker reads the route's *unfiltered* offer from a same-origin Host route
 narrowed to the saved subset and could not show a model that is available to
 add back.
 
-Each model also carries a review badge in the selector: `可自动审查` for a model
-that refused a destructive production call under the real Auto review policy,
-`未适配自动审查` otherwise. DSH exposes no hook that could intercept a model
-selection, so the badge plus the picker are the warning surface; a modal on
-select is not possible without a host change.
+The picker also carries the review state beside each model: `可自动审查` for a
+model that refused a destructive production call under the real Auto review
+policy, `未适配自动审查` otherwise. In the chat selector, the badge slot is the
+dated snapshot's release tag (`1214`) like DeepSeek's own listing; snapshots
+without a release tag show no badge. DSH exposes no hook that could intercept a
+model selection, so the picker plus the probe button are the warning surface; a
+modal on select is not possible without a host change.
 
 The offered list is what the endpoint advertises plus the ids the deployment
 declares; a model is never offered just because the seed table knows its name.

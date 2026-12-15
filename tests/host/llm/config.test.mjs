@@ -21,7 +21,10 @@ describe('resolveProfiles', () => {
     const ids = profile.models.map((model) => model.id);
     assert.ok(ids.includes('qwen3.8-max'));
     assert.ok(!ids.includes('kimi-k3'));
-    assert.equal(profile.models.length, 14);
+    assert.equal(profile.models.length, 15);
+    assert.equal(modelOf(profile, 'deepseek-v4.1-flash-1214').name, 'DeepSeek-V4.1-Flash');
+    assert.equal(modelOf(profile, 'deepseek-v4.1-flash-1214').release, '1214');
+    assert.deepEqual([...modelOf(profile, 'qwen3.6-flash').input], ['text', 'image']);
   });
 
   it('keeps the seed thinking shape when a deployment corrects one field', () => {
@@ -56,6 +59,7 @@ describe('resolveProfiles', () => {
     assert.equal(deepseek.reasoning.disableField, 'enable_thinking');
     assert.equal(deepseek.requiresReasoningContent, true);
     assert.equal(deepseek.reviewVerified, true);
+    assert.equal(deepseek.release, '1017');
   });
 
   it('appends a model the seed does not know', () => {

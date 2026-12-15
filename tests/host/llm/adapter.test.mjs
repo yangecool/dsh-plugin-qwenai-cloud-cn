@@ -144,11 +144,12 @@ describe('QwenAiCloudAdapter', () => {
     assert.equal(requests.length, 2);
   });
 
-  it('badges review readiness and honours an explicit visible subset', async () => {
+  it('keeps review readiness out of the selector badge and honours a visible subset', async () => {
     const all = await adapterFor().listModels('route');
     const byId = new Map(all.map((model) => [model.id, model]));
-    assert.equal(byId.get('qwen3.8-max').badge.tone, 'success');
-    assert.equal(byId.get('qwen9-max').badge.tone, 'warning');
+    assert.equal(byId.get('qwen3.8-max').badge, undefined);
+    assert.equal(byId.get('qwen3.8-max').reviewBadge.tone, 'success');
+    assert.equal(byId.get('qwen9-max').reviewBadge.tone, 'warning');
 
     const profile = resolveProfiles({
       route: { baseURL, apiKeyEnv: 'TEST_KEY', visibleModels: ['qwen9-max', 'qwen3.8-max'] },
@@ -188,7 +189,17 @@ describe('QwenAiCloudAdapter', () => {
       modelsDev: { load: async () => new Map() },
     });
     const [model] = await adapter.listModels('route');
-    assert.equal(model.badge.tone, 'warning');
+    assert.equal(model.reviewBadge.tone, 'warning');
+  });
+
+  it('shows the official DeepSeek name and release badge for dated snapshots', async () => {
+    const resolved = await adapterFor().resolveModel('route', 'deepseek-v4.1-flash-1214');
+    assert.equal(resolved.name, 'DeepSeek-V4.1-Flash');
+    assert.deepEqual(resolved.badge, { text: { en: '1214', zh: '1214' }, tone: 'info' });
+    assert.equal(resolved.reviewBadge.tone, 'success');
+    const base = await adapterFor().resolveModel('route', 'deepseek-v4.1-flash');
+    assert.equal(base.name, 'DeepSeek-V4.1-Flash');
+    assert.equal(base.badge, undefined);
   });
 
   it('declares GLM-5.4\'s display name and reasoning ladder', async () => {
