@@ -92,6 +92,7 @@ const SELECTOR_CSS = `
   --qwen-plan-chevron-hover: #5c60cf;
   box-sizing: border-box;
   height: 30px;
+  max-width: calc(100cqw - 44px);
   padding: 0 10px 0 6px;
   gap: 3px;
   border-radius: 999px;
@@ -114,7 +115,8 @@ const SELECTOR_CSS = `
   gap: 0;
   box-sizing: border-box;
   height: 30px;
-  max-width: none;
+  min-width: 0;
+  max-width: 100%;
   padding: 0;
   border: none;
   border-radius: 999px;
@@ -132,7 +134,7 @@ const SELECTOR_CSS = `
   background: transparent;
 }
 [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type {
-  display: var(--dsh-composer-model-text-display, inline-flex);
+  display: inline-flex;
   align-items: center;
   min-width: 0;
   overflow: hidden;
@@ -182,16 +184,20 @@ const SELECTOR_CSS = `
   font-variant-numeric: tabular-nums;
 }
 [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span + span {
+  display: inline-flex;
+  align-items: center;
   flex: none;
   margin-left: 7px;
   color: var(--qwen-plan-muted);
   font-size: 10.5px;
   font-weight: 450;
   line-height: 1.2;
-  overflow: visible;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: color 150ms ease-out;
 }
-[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > svg:last-child {
+[data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > svg {
   display: none;
 }
 [data-composer-card] div:has(> [data-slot="conversation.input.right"]):has(> [data-slot="conversation.input.model"] [data-provider-id="qwenai-cloud-cn"]) > [data-slot="conversation.input.model"] button[aria-haspopup="menu"]::after {
